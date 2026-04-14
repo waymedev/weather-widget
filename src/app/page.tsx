@@ -1,65 +1,116 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
 
 export default function Home() {
+  const [city, setCity] = useState('Ruili');
+  const [country, setCountry] = useState('China');
+  const [temp, setTemp] = useState<number | null>(null);
+  const [time, setTime] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [inputCity, setInputCity] = useState('');
+
+  useEffect(() => {
+    fetchWeather(city);
+    const interval = setInterval(() => {
+      const now = new Date();
+      setTime(now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [city]);
+
+  async function fetchWeather(cityName: string) {
+    setLoading(true);
+    setError('');
+    try {
+      // Geocoding API to get coordinates
+      const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`);
+      const geoData = await geoRes.json();
+
+      if (!geoData.results || geoData.results.length === 0) {
+        setError('City not found');
+        setLoading(false);
+        return;
+      }
+
+      const location = geoData.results[0];
+      setCity(location.name);
+      setCountry(location.country);
+
+      // Weather API
+      const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m`);
+      const weatherData = await weatherRes.json();
+
+      setTemp(Math.round(weatherData.current.temperature_2m));
+      setLoading(false);
+    } catch (err) {
+      setError('Failed to load weather');
+      setLoading(false);
+    }
+  }
+
+  function handleCityChange(e: React.FormEvent) {
+    e.preventDefault();
+    if (inputCity.trim()) {
+      fetchWeather(inputCity.trim());
+      setInputCity('');
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen flex items-center justify-center bg-[#2a3a3f] p-8">
+      <div className="relative w-[280px] h-[280px] rounded-3xl overflow-hidden shadow-2xl">
+        {/* Background image */}
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: 'url(/mountain-bg.jpg)' }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+
+        {/* Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/60" />
+
+        {/* Content */}
+        <div className="relative h-full flex flex-col justify-between p-6 text-white">
+          <div className="flex justify-between items-start">
+            <div>
+              <div className="text-sm font-medium">Today</div>
+              <div className="text-xs opacity-90">{time}</div>
+            </div>
+            <div className="text-5xl font-light">
+              {loading ? '—' : error ? '—' : `${temp}°`}
+            </div>
+          </div>
+
+          <div>
+            <div className="text-sm font-medium">{city}</div>
+            <div className="text-xs opacity-90">{country}</div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {/* City input */}
+      <form onSubmit={handleCityChange} className="ml-8">
+        <input
+          type="text"
+          value={inputCity}
+          onChange={(e) => setInputCity(e.target.value)}
+          placeholder="Change city..."
+          className="px-4 py-2 rounded-lg bg-white/10 backdrop-blur text-white placeholder-white/60 border border-white/20 focus:outline-none focus:border-white/40"
+        />
+        <button
+          type="submit"
+          className="ml-2 px-4 py-2 rounded-lg bg-white/20 backdrop-blur text-white hover:bg-white/30 transition-colors"
+        >
+          Go
+        </button>
+      </form>
+
+      {error && (
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-red-500/90 text-white text-sm">
+          {error}
         </div>
-      </main>
+      )}
     </div>
   );
 }
