@@ -6,6 +6,9 @@ export default function Home() {
   const [city, setCity] = useState('Ruili');
   const [country, setCountry] = useState('China');
   const [temp, setTemp] = useState<number | null>(null);
+  const [windSpeed, setWindSpeed] = useState<number | null>(null);
+  const [humidity, setHumidity] = useState<number | null>(null);
+  const [uvIndex, setUvIndex] = useState<number | null>(null);
   const [time, setTime] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -39,10 +42,13 @@ export default function Home() {
       setCountry(location.country);
 
       // Weather API
-      const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m`);
+      const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,wind_speed_10m,relative_humidity_2m,uv_index`);
       const weatherData = await weatherRes.json();
 
       setTemp(Math.round(weatherData.current.temperature_2m));
+      setWindSpeed(Math.round(weatherData.current.wind_speed_10m));
+      setHumidity(Math.round(weatherData.current.relative_humidity_2m));
+      setUvIndex(Math.round(weatherData.current.uv_index));
       setLoading(false);
     } catch (err) {
       setError('Failed to load weather');
@@ -76,6 +82,11 @@ export default function Home() {
             <div>
               <div className="text-sm font-medium">Today</div>
               <div className="text-xs opacity-90">{time}</div>
+              <div className="mt-3 space-y-1">
+                <div className="text-xs opacity-80">Wind: {loading ? '—' : `${windSpeed} km/h`}</div>
+                <div className="text-xs opacity-80">Humidity: {loading ? '—' : `${humidity}%`}</div>
+                <div className="text-xs opacity-80">UV Index: {loading ? '—' : uvIndex}</div>
+              </div>
             </div>
             <div className="text-5xl font-light">
               {loading ? '—' : error ? '—' : `${temp}°`}
