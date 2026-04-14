@@ -59,7 +59,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#2a3a3f] p-8">
+    <div className="min-h-screen flex items-center justify-center bg-white p-8">
       <div className="relative w-[280px] h-[280px] rounded-3xl overflow-hidden shadow-2xl">
         {/* Background image */}
         <div
@@ -88,23 +88,6 @@ export default function Home() {
           </div>
         </div>
       </div>
-
-      {/* City input */}
-      <form onSubmit={handleCityChange} className="ml-8">
-        <input
-          type="text"
-          value={inputCity}
-          onChange={(e) => setInputCity(e.target.value)}
-          placeholder="Change city..."
-          className="px-4 py-2 rounded-lg bg-white/10 backdrop-blur text-white placeholder-white/60 border border-white/20 focus:outline-none focus:border-white/40"
-        />
-        <button
-          type="submit"
-          className="ml-2 px-4 py-2 rounded-lg bg-white/20 backdrop-blur text-white hover:bg-white/30 transition-colors"
-        >
-          Go
-        </button>
-      </form>
 
       {error && (
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-red-500/90 text-white text-sm">
